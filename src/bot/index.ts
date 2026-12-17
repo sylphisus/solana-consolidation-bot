@@ -173,14 +173,19 @@ async function watchToken(
     const prevCounts = new Map(ts2.yLevels.map((l) => [l.value, l.touchCount]));
     const event = processMarketCap(ts2, tc2, update.marketCap);
 
+    const invalidated: number[] = [];
     for (const level of ts2.yLevels) {
       const prev = prevCounts.get(level.value) ?? 0;
       if (level.touchCount > prev) {
         await notifyTouchDetected(update.mint, ts2.symbol, level.touchCount, tc2.touchThreshold,
           update.marketCap, level.value);
       } else if (prev > 0 && level.touchCount === 0) {
-        await notifyInvalidation(update.mint, ts2.symbol, level.value, update.marketCap, tc2.invalidationPct);
+        invalidated.push(level.value);
       }
+    }
+    // One message per tick, no matter how many lines reset (a bad mcap spike can reset them all)
+    if (invalidated.length > 0) {
+      await notifyInvalidation(update.mint, ts2.symbol, invalidated, update.marketCap, tc2.invalidationPct);
     }
 
     // ── Price tracking: ATL and upside alerts ─────────────────────────────────

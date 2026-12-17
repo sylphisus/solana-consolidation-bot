@@ -1359,12 +1359,15 @@ export async function notifySellBlocked(
 }
 
 export async function notifyInvalidation(
-  mint: string, symbol: string, levelMcap: number, currentMcap: number, invalidationPct: number
+  mint: string, symbol: string, levelMcaps: number[], currentMcap: number, invalidationPct: number
 ): Promise<void> {
   lastNotifiedMint = mint;
+  const lines = levelMcaps.length === 1
+    ? `Line \`${fmtMc(levelMcaps[0])}\``
+    : `${levelMcaps.length} lines (\`${fmtMc(Math.min(...levelMcaps))}\` – \`${fmtMc(Math.max(...levelMcaps))}\`)`;
   await safeSend(
     `🚫 *Level Invalidated — ${symbol}*\n\n` +
-    `Line \`${fmtMc(levelMcap)}\` reset — mcap pumped >${invalidationPct}% above it\n` +
+    `${lines} reset — mcap pumped >${invalidationPct}% above\n` +
     `Mcap now: \`${fmtMc(currentMcap)}\`\n` +
     `_Touch count cleared. Line will re-arm if price returns._`
   );
