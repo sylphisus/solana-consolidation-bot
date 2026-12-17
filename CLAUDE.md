@@ -79,15 +79,20 @@ npm run dev
 ### Range Mode
 An alternative sell trigger to the touch grid, toggled per token in Settings (page 2 → Sell Mode). When enabled, the consolidation grid is bypassed entirely. The bot watches a fixed band centered `rangePct`% above `rangeAnchorMcap` (the mcap at the moment range mode was enabled), `rangeSizeUsd` wide. If the mcap stays continuously inside the band for `rangeDurationSecs`, a sell fires. Leaving the band resets the dwell timer. The anchor is re-snapshotted each time range mode is toggled on; changing `rangePct`/`rangeSizeUsd` resets the timer. The anchor is persisted to `tokens.json` (at enable time, or on the first price tick if no price was known yet) so the band stays fixed across bot restarts. Detection lives in `processRange()` in `consolidation.ts`.
 
-## Deployment (VPS)
-- Server: DigitalOcean $6/month droplet, Ubuntu
-- Managed with PM2: `pm2 start "npm run dev" --name bot`
-- Deploy: `cd /root/bot && git pull && pm2 restart bot`
-- `.env` file is on the server only — never committed to git
-- `config/tokens.json` is gitignored — lives only on the server
+## Deployment (current host: Dell XPS 8500)
+- Ubuntu 24.04 desktop, x86_64, Node 20. SSH from the Mac: `ssh xps` (hostname `ethan-xps-8500`, user `ethan`)
+- Repo: `~/solana-consolidation-bot`; runs compiled JS (`node dist/src/bot/index.js`)
+- Managed by a **systemd user service** (not PM2): `~/.config/systemd/user/consolidation-bot.service`, `Restart=always`, linger enabled so it runs without a login session
+  - Status/logs: `systemctl --user status consolidation-bot`, `journalctl --user -u consolidation-bot -f`
+- Deploy: `cd ~/solana-consolidation-bot && git stash && git pull --ff-only && git stash pop && npm run build && systemctl --user restart consolidation-bot`
+  - The XPS checkout may carry live uncommitted edits — stash/pop them, never `git reset --hard`
+- Webhooks (wallet watcher): Tailscale Funnel exposes `https://ethan-xps-8500.tail71aa71.ts.net/consolidation` → `127.0.0.1:4000`; `.env` has `WEBHOOK_URL=…/consolidation/webhook`. No ngrok on this host.
+- Local control API on `127.0.0.1:4010`
+- `.env` and `config/tokens.json` are gitignored — live only on the host
+- Only one host may be live at a time (double sells) — the phone and the DigitalOcean droplet are retired
 
-## Deployment (Android phone via Termux)
-Alternative host: an Android phone running Termux as a dedicated appliance (tested target: Galaxy A01, arm64, 2GB RAM).
+## Deployment (Android phone via Termux) — retired, kept for reference
+Former host: an Android phone running Termux as a dedicated appliance (tested target: Galaxy A01, arm64, 2GB RAM).
 - Install Termux + Termux:Boot + Termux:API from F-Droid (NOT the Play Store version — it's broken)
 - `pkg install -y nodejs git openssh termux-api`
 - **Run compiled JS, not `ts-node`.** On a 2GB phone `ts-node` keeps the TS compiler resident (~400–700MB) and risks OOM. Build once, run lean:

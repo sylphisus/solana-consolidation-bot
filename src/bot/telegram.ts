@@ -1249,15 +1249,22 @@ This will immediately sell 100% of your balance for the selected token via Jupit
 // ─── Outbound Notifications ────────────────────────────────────────────────────
 
 export async function notifyTouchDetected(
-  mint: string, symbol: string, touchCount: number, touchThreshold: number,
-  currentMcap: number, levelMcap: number
+  mint: string, symbol: string, levels: { value: number; touchCount: number }[], touchThreshold: number,
+  currentMcap: number
 ): Promise<void> {
   lastNotifiedMint = mint;
+  // Report the line closest to selling; summarize the rest if one move crossed several
+  const top = levels.reduce((a, b) => (b.touchCount > a.touchCount ? b : a));
+  const touchCount = top.touchCount;
+  const values = levels.map((l) => l.value);
+  const lineStr = levels.length === 1
+    ? `Line: \`${fmtMc(top.value)}\``
+    : `Lines: ${levels.length} crossed (\`${fmtMc(Math.min(...values))}\` – \`${fmtMc(Math.max(...values))}\`)`;
   const bar = progBar(touchCount, touchThreshold);
   const lastOne = touchCount === touchThreshold - 1;
   await safeSend(
     `👆 *Touch #${touchCount} — ${symbol}*\n\n` +
-    `Line: \`${fmtMc(levelMcap)}\`\n` +
+    `${lineStr}\n` +
     `Market cap: \`${fmtMc(currentMcap)}\`\n` +
     `Progress: ${bar} \`${touchCount}/${touchThreshold}\`` +
     (lastOne ? `\n\n⚡ *One more touch triggers a sell!*` : "")

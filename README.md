@@ -126,19 +126,19 @@ solana-consolidation-bot/
 
 ---
 
-## Deployment (VPS)
+## Deployment
 
-Designed to run on a cheap Linux VPS managed with PM2:
+Runs on a Linux box (currently a Dell XPS 8500 on Ubuntu) as a systemd user service running the compiled JS:
 
 ```bash
-pm2 start "npm run dev" --name bot
-pm2 save
+npm run build
+systemctl --user enable --now consolidation-bot   # unit: ~/.config/systemd/user/consolidation-bot.service
 ```
 
 To deploy updates:
 
 ```bash
-git pull && pm2 restart bot
+git pull && npm run build && systemctl --user restart consolidation-bot
 ```
 
 > `config/tokens.json` is gitignored and lives only on the server. Never `git pull` without stashing first if you have local config changes.

@@ -173,17 +173,20 @@ async function watchToken(
     const prevCounts = new Map(ts2.yLevels.map((l) => [l.value, l.touchCount]));
     const event = processMarketCap(ts2, tc2, update.marketCap);
 
+    const touched: { value: number; touchCount: number }[] = [];
     const invalidated: number[] = [];
     for (const level of ts2.yLevels) {
       const prev = prevCounts.get(level.value) ?? 0;
       if (level.touchCount > prev) {
-        await notifyTouchDetected(update.mint, ts2.symbol, level.touchCount, tc2.touchThreshold,
-          update.marketCap, level.value);
+        touched.push({ value: level.value, touchCount: level.touchCount });
       } else if (prev > 0 && level.touchCount === 0) {
         invalidated.push(level.value);
       }
     }
-    // One message per tick, no matter how many lines reset (a bad mcap spike can reset them all)
+    // One message per tick each, no matter how many lines a big move crosses or resets
+    if (touched.length > 0) {
+      await notifyTouchDetected(update.mint, ts2.symbol, touched, tc2.touchThreshold, update.marketCap);
+    }
     if (invalidated.length > 0) {
       await notifyInvalidation(update.mint, ts2.symbol, invalidated, update.marketCap, tc2.invalidationPct);
     }
